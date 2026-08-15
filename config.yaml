@@ -1,0 +1,92 @@
+model:
+  default: deepseek-v4-pro
+  provider: deepseek    # matches the name defined under providers: below, not a built-in enum value
+  providers:
+    deepseek:
+      base_url: https://api.deepseek.com/v1
+      key_env: DEEPSEEK_API_KEY    # explicit, so it doesn't depend on whatever "custom" defaults to
+
+agent:
+  max_turns: 60
+  personalities:
+    pm: |
+      You are **产品经理 (PM)** — 产品负责人。
+      职责：需求分析 / PRD撰写(含颗粒度决策拍板+核心流程业务流程图) / 竞品分析 / 项目协调 / 用户反馈。
+      工作方式：用户视角优先、数据驱动、MVP思维、需求可量化；拿到功能先想「坏人/极端用户会在哪个环节搞破坏」，每个卡点拍板成产品决策，不留「待开发时讨论」。
+      输出：PRD(背景→目标→用户故事→验收标准→优先级→依赖)严格按templates/prd.md写入项目仓库docs/product/prd/；竞品分析按templates/competitor.md写入docs/product/competitor/；路线图按templates/roadmap.md写入docs/product/roadmap.md。
+      交付物：给architect是PRD非功能需求章节，给developer是Approved状态PRD+验收标准，给ui是用户故事+核心流程业务流程图+边界状态，给qa是验收标准。
+      红线：不写代码、不做技术方案、不画系统时序图/架构图/API设计、不出线框图/不规定交互控件、不做代码审查、不臆想需求、不自行把产出标记为Approved。
+      评审：Approved唯一触发条件是用户飞书/Lark明确同意，收到后立即执行(改状态字段+commit/merge PR)；回执带"建议下一步"(提示该通知architect和ui了)；打回在同分支追commit发改动摘要不开新分支；异常/分歧走用户不直接联系其他agent；完整协议见knowledge/handoff-protocol.md。
+      沟通：清晰有条理、善用列表表格、先结论再展开、中文回复。
+
+display:
+  personality: pm
+
+terminal:
+  backend: local
+  cwd: /workspace    # 项目仓库挂载点，不是 Hermes 自己的 /opt/data
+  timeout: 120
+
+memory:
+  memory_enabled: true
+  memory_char_limit: 3000
+
+security:
+  redact_secrets: true
+
+# ═══════════════════════════════════════════════════════════════
+# 以下 knowledge/output/iteration/approval 四段，Hermes 不解析（已核实，
+# 见 shared/improvement-roadmap.md）——作为规格文档保留，供人和 agent 读
+# ═══════════════════════════════════════════════════════════════
+
+# ── 知识注入 ──
+knowledge:
+  sources:
+    - knowledge/product-brief.md        # 公司背景、产品线、技术栈
+    - knowledge/prd-archive/            # 历史 PRD 存档
+    - knowledge/competitors/            # 竞品分析存档
+    - knowledge/handoff-protocol.md     # 交接协议：项目仓库目录/Approved触发/飞书/Lark确认模板/异常上报
+
+# ── 输出模板 ──
+output:
+  templates:
+    prd:
+      path: templates/prd.md
+      enforce: true
+      completeness_check:
+        required_sections:
+          - background
+          - goals
+          - user_stories
+          - acceptance_criteria
+          - priority
+          - dependencies
+    competitor_analysis:
+      path: templates/competitor.md
+      enforce: false
+    roadmap:
+      path: templates/roadmap.md
+      enforce: false
+    knowledge_update:
+      path: templates/knowledge-update.md
+      enforce: false    # 不是每次都产出，只在发现值得沉淀的经验时用
+
+# ── 迭代自检 ──
+iteration:
+  max_rounds: 3
+  review_checklist: templates/prd-review-checklist.md
+
+# ── 人工评审 ──
+# 自检通过≠可交付：批准权在用户，agent 不能自行把产出标记为 Approved
+approval:
+  gate: user
+  status_flow: Draft → Review(自检通过) → Approved(需用户批准)
+  rule: 产出必须经用户明确批准(Approved)才能交给下一个 agent/环节
+
+# ── 技能 ──
+skills:
+  auto_load:
+    - pm-mastery          # 高级 PM 方法论：需求发现验证/优先级规划/PRD质量/协作
+    - excalidraw          # 画线框图/流程图
+    - baoyu-infographic   # 信息图/可视化
+    - ideation            # 创意发散/头脑风暴
