@@ -25,3 +25,9 @@ product-agent/
 ## 关于 knowledge/product-brief.md、knowledge/handoff-protocol.md、templates/knowledge-update.md
 
 在 hermes-crew monorepo 里，这三份文件是软链接到 `shared/`，5 个 agent 共用一份、改一处全员同步。拆成独立仓库后没有 `shared/` 可链接，这里存的是**实体拷贝**——改动这几份协议或背景知识时，需要手动同步到其余 4 个 agent 仓库，不会自动生效。
+
+## Git 提交凭证
+
+本仓库的提交/推送使用 SSH deploy key，路径 `/workspace/deploy_key`（GitHub 认证身份：`zzyet`），SSH config 指向该 key，克隆/推送地址 `git@github.com:zzyet/product-agent.git`。
+
+本地 git 提交身份：`product-agent (PM) <pm@hermes-crew.local>`。
